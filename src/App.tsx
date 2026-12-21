@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { AppProvider } from '@/context/AppContext';
 import { ThemeProvider } from '@/context/ThemeContext';
-import { LanguageProvider } from '@/context/LanguageContext';
+import { LanguageProvider } from '@/context/LanguageProvider';
 import { AppShell } from '@/layouts/AppShell';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { CardSkeleton } from '@/components/ui';

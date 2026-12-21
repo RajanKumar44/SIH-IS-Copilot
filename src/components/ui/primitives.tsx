@@ -1,7 +1,6 @@
 import { AlertTriangle, Inbox, Loader2, RefreshCw, X } from 'lucide-react';
 import { useEffect, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
-export { cx } from './cx';
 import { cx } from './cx';
 
 // ───────────────────────────── Button ────────────────────────────────────────
