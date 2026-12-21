@@ -13,7 +13,6 @@
   <a href="https://indian-standards-sih-testing.vercel.app/"><img src="https://img.shields.io/badge/Live%20Demo-Vercel%20Production-blue?style=for-the-badge&logo=vercel" alt="Live Demo" /></a>
   <a href="https://github.com/RajanKumar44/SIH-IS-Copilot"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub" /></a>
   <img src="https://img.shields.io/badge/SIH-2026%20Selected-FF9933?style=for-the-badge" alt="SIH 2026" />
-  <img src="https://img.shields.io/badge/Tests-53%20Passed-10B981?style=for-the-badge&logo=vitest" alt="Tests" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License" />
 </p>
 
@@ -27,6 +26,12 @@
 </p>
 
 ---
+
+## Before using the demo
+
+The catalog contains representative metadata and paraphrased summaries. Verify the applicable edition, amendments and certification requirements directly with BIS before using any recommendation in a tender. A confidence score measures a match within this dataset. It cannot establish compliance.
+
+Use public or synthetic examples only. The browser extracts PDF text and sends the extracted content to the analysis API. Depending on configuration, external providers may process it and Supabase may store analysis history. The history routes do not separate users. Keep shared demos free of confidential drafts and disable persistence on public instances.
 
 ## 📌 Executive Summary
 
@@ -49,7 +54,7 @@ Public procurement officers across Indian Government Departments, Central Public
 | Capability | Technical Realization | User Benefit |
 |---|---|---|
 | **Multilingual Tender Analysis** | Devanagari detection + concept lexicon mapping for EN / HI / Hinglish | Procurement officers can query in native Hindi or mixed technical Hinglish without translation barriers. |
-| **Client-Side PDF Extraction** | In-browser parsing with `pdf.js` (OCR-ready architecture) | Tender documents are parsed directly in the browser; sensitive tender drafts never leave client premises prematurely. |
+| **Client-Side PDF Extraction** | In-browser parsing with `pdf.js` (OCR-ready architecture) | The browser parses the PDF and submits extracted text for server analysis. |
 | **Transparent Confidence Model** | 6-factor deterministic scoring with animated donut chart | Full explainability: judges and procurement committees see exact point breakdowns (semantic, metadata, coverage, etc.). |
 | **Interactive Knowledge Graph** | `@xyflow/react` visualization of typed standard relationships | Visualizes the ecosystem: primary product, normative test methods, safety norms, dimensional requirements, and certification nodes. |
 | **Automated Gap Analysis** | Heuristic & rule-based engine covering 10 distinct failure modes | Automatically flags missing test clauses, ambiguous warranties, and unspecified environmental parameters. |
@@ -203,7 +208,7 @@ Experience the complete end-to-end flow locally in under a minute:
 
 ### Testing & Quality
 * **Test Runner**: Vitest 5.0 with JSDOM
-* **Test Coverage**: 53 unit and integration tests covering language parsing, extraction, retrieval, ranking, gap rules, router endpoints, and UI flows.
+* **Test Coverage**: Unit and integration tests covering language parsing, extraction, retrieval, ranking, gap rules, router endpoints, and UI flows.
 
 ---
 
@@ -229,7 +234,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser. The app runs immediately in **Demo Mode (61 BIS Standards Indexed)** with zero configuration or API keys required!
+Open [http://localhost:5173](http://localhost:5173) in your browser. The app runs immediately in **Demo Mode** with zero configuration or API keys required!
 
 ---
 
@@ -280,7 +285,19 @@ To enable production vector search across thousands of standards:
 
 ## 🧪 Testing & Validation
 
-The codebase includes an extensive automated test suite with **53 test specifications**:
+### Check the demo catalog without installing dependencies
+
+From the repository root with Node.js 24, run the following command before and after editing files in `data/demo/`.
+
+```bash
+node --test scripts/check-catalog.mjs
+```
+
+The current snapshot loads 876 standards, 95 relationships and 26 certification mappings. The tests use the same normalizer as the app. They check duplicate IDs, missing references and silently dropped links. Counts may change as the catalog grows. A passing check confirms structural consistency only.
+
+When adding a standard, use a unique lowercase ID and reference it exactly in both mapping files. If a test fails, fix the source record or its links and rerun the check. Include the before and after counts in your pull request.
+
+### Run the application checks after installing dependencies
 
 ```bash
 # Run all Vitest unit and integration tests
