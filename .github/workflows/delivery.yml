@@ -1,0 +1,64 @@
+name: Test and deliver IS Copilot
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint -- --max-warnings=0
+      - run: npm run typecheck
+      - run: npm test
+      - run: node --test scripts/check-catalog.mjs
+      - run: node --import tsx scripts/smoke.ts
+      - run: npm run build
+      - name: Package frontend and serverless API
+        if: github.event_name != 'pull_request'
+        run: |
+          test -s dist/index.html
+          test -s api/index.js
+          tar -czf is-copilot.tar.gz dist api/index.js vercel.json package.json LICENSE README.md
+          sha256sum is-copilot.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        if: github.event_name != 'pull_request'
+        with:
+          name: is-copilot
+          path: |
+            is-copilot.tar.gz
+            SHA256SUMS
+          if-no-files-found: error
+
+  deliver:
+    needs: verify
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: is-copilot
+      - run: sha256sum --check SHA256SUMS
+      - name: Attach verified build to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" is-copilot.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
