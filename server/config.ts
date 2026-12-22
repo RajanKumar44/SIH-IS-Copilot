@@ -6,7 +6,7 @@ import { MemoryStandardsRepository } from '../src/engine/repository/memoryReposi
 import { loadDemoDataset } from '../src/engine/repository/demoDataset';
 
 /**
- * Server-side configuration. Reads environment variables ONCE and builds the
+ * Server-side configuration. Reads environment variables and builds the
  * provider + repository singletons. Nothing here is ever sent to the browser
  * except the sanitised `status` summary.
  */
@@ -20,17 +20,29 @@ export interface ServerContext {
 
 let ctx: Promise<ServerContext> | null = null;
 
+// Retry a failed catalog initialization on demand, once per minute per process.
+const RETRY_MS = 60_000;
+let retryAt = Infinity;
+
 export function getServerContext(): Promise<ServerContext> {
-  if (!ctx) ctx = buildContext();
+  if (!ctx || Date.now() >= retryAt) {
+    retryAt = Infinity;
+    const pending = buildContext().then((context) => {
+      if (ctx === pending && context.catalogFallback) retryAt = Date.now() + RETRY_MS;
+      return context;
+    });
+    ctx = pending;
+  }
   return ctx;
 }
 
 /** For tests: inject a custom context. */
 export function setServerContext(custom: ServerContext): void {
+  retryAt = Infinity;
   ctx = Promise.resolve(custom);
 }
 
-async function buildContext(): Promise<ServerContext> {
+async function buildContext(): Promise<ServerContext & { catalogFallback: boolean }> {
   const env = process.env;
   const warnings: string[] = [];
 
@@ -82,6 +94,7 @@ async function buildContext(): Promise<ServerContext> {
 
   // ── Repository ──
   let repo: StandardsRepository;
+  let catalogFallback = false;
   const supaKey = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
   if (env.SUPABASE_URL && supaKey) {
     try {
@@ -89,11 +102,13 @@ async function buildContext(): Promise<ServerContext> {
       const supa = new SupabaseStandardsRepository(env.SUPABASE_URL, supaKey);
       const info = await supa.datasetInfo();
       if (info.standardCount === 0) {
+        catalogFallback = true;
         warnings.push('Supabase is configured but the standards table is empty — using the in-memory demo dataset. Run `npm run ingest`.');
         repo = new MemoryStandardsRepository(loadDemoDataset(), embeddings);
       } else repo = supa;
-    } catch (e) {
-      warnings.push(`Supabase connection failed (${(e as Error).message}) — using the in-memory demo dataset.`);
+    } catch {
+      catalogFallback = true;
+      warnings.push('Supabase connection failed — using the demo dataset. The next request after one minute will retry.');
       repo = new MemoryStandardsRepository(loadDemoDataset(), embeddings);
     }
   } else {
@@ -106,6 +121,7 @@ async function buildContext(): Promise<ServerContext> {
   }
 
   return {
+    catalogFallback,
     ai: { llm, embeddings },
     repo,
     mode: llm.isLive ? 'live' : 'demo',
